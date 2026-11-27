@@ -1,5 +1,23 @@
-from csv import DictWriter
+import csv
 from pathlib import Path
+
+
+def csv2list(path: Path) -> list:
+    if not path.exists():
+        raise FileExistsError(f"File {path} does not exist")
+
+    rows = []
+    with open(path, newline="") as csvfile:
+        csv_reader = csv.reader(csvfile, delimiter=",")
+        for row in csv_reader:
+            rows.append(row)
+
+    return rows
+
+
+def load_document(path: Path) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return "\n".join([row for row in f.readlines()])
 
 
 def meta2dict(path: Path) -> list:
@@ -23,10 +41,10 @@ def meta2dict(path: Path) -> list:
     return books
 
 
-def dict2csv(csv_out: Path, books: list[dict]) -> None:
+def to_csv(csv_out: Path, books: list[dict]) -> None:
     with open(csv_out, "w", newline="") as csv_file:
         field_names = ["Author", "Year", "Title", "Path"]
-        writer = DictWriter(csv_file, fieldnames=field_names)
+        writer = csv.DictWriter(csv_file, fieldnames=field_names)
 
         writer.writeheader()
         for b in books:
@@ -34,8 +52,14 @@ def dict2csv(csv_out: Path, books: list[dict]) -> None:
 
 
 if __name__ == "__main__":
-    path = Path(Path.cwd() / "books")
-    books = meta2dict(path)
+    # path = Path(Path.cwd() / "books")
+    # books = meta2dict(path)
 
-    csv_out = Path.cwd() / "books" / "collection.csv"
-    dict2csv(csv_out, books)
+    # csv_out = Path.cwd() / "books" / "collection.csv"
+    # to_csv(csv_out, books)
+
+    path = Path(Path.cwd() / "books" / "Emma Goldman" / "Anarchism and Other Essays.md")
+    print(path)
+
+    doc = load_document(path)
+    print(doc)

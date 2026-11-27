@@ -1,7 +1,7 @@
 """
 base.py — contract-bearing base classes for all ODS implementations.
 
-Directly ripped from PatMorins repo, with some small changes.
+Directly ripped from Pat Morins repo, with some small changes.
 in BaseCollection:
   * size is a property, not a method.
   * added is_empty()
