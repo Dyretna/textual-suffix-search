@@ -20,13 +20,10 @@ class HomeScreen(Screen):
                 yield DataTable(id="book-table")
 
     def on_mount(self) -> None:
+        rows = csv2list(self.CSV_PATH)
         table = self.query_one("#book-table", DataTable)
         table.cursor_type = "row"
         table.zebra_stripes = True
-        rows = csv2list(self.CSV_PATH)
-
-        print("len rows", len(rows), rows[:2])
-
         table.add_columns(*rows[0])
         table.add_rows(rows[1:])
         table.focus()
