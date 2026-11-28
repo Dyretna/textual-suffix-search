@@ -2,36 +2,12 @@ from pathlib import Path
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, HorizontalGroup, VerticalScroll
+from textual.containers import Container, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Button, Footer, Input, Markdown
+from textual.widgets import Footer, Markdown
 
 from ..utils import load_document
-
-
-class SearchBar(HorizontalGroup):
-    """Search bar displayed at bottom of reader."""
-
-    def compose(self) -> ComposeResult:
-        yield Input(
-            placeholder="Enter any search string...",
-            type="text",
-            compact=True,
-            select_on_focus=True,
-            id="search-input",
-        )
-        with HorizontalGroup(id="search-buttons"):
-            yield Button("<", id="back", variant="primary")
-            yield Button(">", id="forward", variant="primary")
-
-    def on_mount(self) -> None:
-        self.display = False
-
-    def toggle(self) -> None:
-        self.display = not self.display
-
-        if self.display:
-            self.query_one(Input).focus()
+from ..widgets import SearchBar
 
 
 class ReaderScreen(Screen):

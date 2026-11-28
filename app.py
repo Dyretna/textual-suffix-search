@@ -3,13 +3,12 @@ from pathlib import Path
 from textual.app import App
 from textual.screen import Screen
 
-from src.screens import HomeScreen, ReaderScreen
+from src.textual_suffix_search.screens import HomeScreen, ReaderScreen
 
 
 class ReaderApp(App):
     CSS_PATH = [
-        Path(Path.cwd()) / "src" / "screens" / "home.tcss",
-        Path(Path.cwd()) / "src" / "screens" / "reader.tcss",
+        Path(Path.cwd()) / "src" / "textual_suffix_search" / "style.tcss",
     ]
 
     SCREENS = {"home": HomeScreen, "reader": ReaderScreen}
