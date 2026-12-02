@@ -1,5 +1,6 @@
-from .searchbar import SearchBar
+from .searchbar import MatchSelected, SearchBar
 
 __all__ = [
+    "MatchSelected",
     "SearchBar",
 ]

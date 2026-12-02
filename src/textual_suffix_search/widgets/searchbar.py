@@ -74,7 +74,7 @@ class SearchBar(HorizontalGroup):
             if match.current > len(self.matches):
                 match.current = 1
 
-        self.post_message(self.matches[match.current - 1])
+        self.post_message(MatchSelected(self.matches[match.current - 1]))
 
     def compose(self) -> ComposeResult:
         yield Input(
