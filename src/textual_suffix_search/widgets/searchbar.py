@@ -1,11 +1,27 @@
+from typing import Optional
+
 from textual.app import ComposeResult
 from textual.containers import HorizontalGroup
+from textual.message import Message
 from textual.reactive import reactive
 from textual.widgets import Button, Input, Static
 
+from .. import log
+from ..search import SuffixIndex
 
-class FoundDisplay(Static):
-    """Displays number of matches in the Search."""
+logger = log.get(__name__)
+
+
+class MatchSelected(Message):
+    """Posted when the user navigates to a different match."""
+
+    def __init__(self, position: int) -> None:
+        super().__init__()
+        self.position = position
+
+
+class MatchDisplay(Static):
+    """Displays 'current of total' matches."""
 
     current = reactive(1)
     total = reactive(0)
@@ -22,36 +38,43 @@ class FoundDisplay(Static):
         else:
             self.update(f"[i]{self.current} of {self.total}[/i]")
 
-    def update_current(self, n: int) -> None:
-        """Called when search bar buttons are pressed."""
-        if self.total == 0:
-            return
-        # wrap around
-        self.current = ((n - 1) % self.total) + 1
-
-    def update_on_input_changed(self) -> None:
-        """Called when there are input changes. Resets to hit 1."""
-        # placeholder: count actual matches here later
-        self.total = 0  # <- replace
-        self.current = 1 if self.total else 0
-
 
 class SearchBar(HorizontalGroup):
     """Search bar displayed at bottom of reader."""
 
+    matches: list[Optional[int]] = []
+
+    def __init__(self, index: SuffixIndex, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self.index = index
+
     def on_input_changed(self, event: Input.Changed) -> None:
         """New search string typed."""
-        found = self.query_one(FoundDisplay)
-        found.update_on_input_changed()
+        query = event.value
+        self.matches = self.index.search(query)
+        match = self.query_one(MatchDisplay)
+        match.total = len(self.matches)
+        match.current = 1 if self.matches else 0
+        if self.matches:
+            self.post_message(MatchSelected(self.matches[0]))
+        logger.debug("query=%r matches=%d", event.value, len(self.matches))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Event handler called when a button is pressed."""
         button_id = event.button.id
-        found = self.query_one(FoundDisplay)
+        match = self.query_one(MatchDisplay)
+
         if button_id == "back":
-            found.update_current(found.current - 1)
+            match.current -= 1
+            if match.current < 1:
+                match.current = len(self.matches)
+
         elif button_id == "forward":
-            found.update_current(found.current + 1)
+            match.current += 1
+            if match.current > len(self.matches):
+                match.current = 1
+
+        self.post_message(self.matches[match.current - 1])
 
     def compose(self) -> ComposeResult:
         yield Input(
@@ -61,7 +84,7 @@ class SearchBar(HorizontalGroup):
             select_on_focus=True,
             id="search-input",
         )
-        yield FoundDisplay(id="found-display")
+        yield MatchDisplay(id="match-display")
         with HorizontalGroup(id="search-buttons"):
             yield Button("<", id="back", variant="primary")
             yield Button(">", id="forward", variant="primary")

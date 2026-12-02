@@ -13,7 +13,7 @@ class Node:
     def __init__(self, x: Optional[int], h: int):
         self.x = x
         self.h = h
-        self.next = [None] * (h + 1)
+        self.next: list[Optional[Node]] = [None] * (h + 1)
 
     @property
     def height(self):
@@ -145,6 +145,12 @@ class SkiplistSSet(BaseSet):
             result.append(u.x)
             u = u.next[0]
         return result
+
+    def __iter__(self):
+        u = self.sentinel.next[0]
+        while u is not None:
+            yield u.x
+            u = u.next[0]
 
     def __contains__(self, x: int):
         return self.find(x) == x

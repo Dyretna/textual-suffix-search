@@ -69,7 +69,7 @@ SearchBar {
     dock: left;
 }
 
-#found-display {
+#match-display {
     margin: 1;
     align: center middle;
     height: 1;

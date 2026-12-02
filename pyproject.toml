@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "textual-suffix-search"
+version = "0.1.0"
+description = "Interactive suffix search TUI, based on Pat Morin's 'Open Data Structures' (exercise 4.14)"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+authors = [
+    {name = "Jesper Anteryd", email = "jesper.anteryd@proton.me"},
+]
+keywords = ["data structures", "suffix search", "skiplist", "textual", "tui"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Education",
+    "Topic :: Text Processing :: Indexing",
+]
+dependencies = [
+    "textual>=8.2.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "textual-dev",
+    "pre-commit",
+]
+
+[project.scripts]
+suffix-search = "textual_suffix_search.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/Dyretna/textual-suffix-search"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
