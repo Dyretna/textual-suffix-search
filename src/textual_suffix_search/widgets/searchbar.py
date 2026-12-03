@@ -15,10 +15,10 @@ logger = log.get(__name__)
 class MatchSelected(Message):
     """Posted when the user navigates to a different match."""
 
-    def __init__(self, position: int, pattern: str) -> None:
+    def __init__(self, position: int, length: int) -> None:
         super().__init__()
         self.position = position
-        self.pattern = pattern
+        self.length = length
 
 
 class MatchDisplay(Static):
@@ -58,7 +58,7 @@ class SearchBar(HorizontalGroup):
         match.total = len(self.matches)
         match.current = 1 if self.matches else 0
         if self.matches:
-            self.post_message(MatchSelected(self.matches[0], self.pattern))
+            self.post_message(MatchSelected(self.matches[0], len(self.pattern)))
         logger.debug("query=%r matches=%d", event.value, len(self.matches))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -76,7 +76,9 @@ class SearchBar(HorizontalGroup):
             if match.current > len(self.matches):
                 match.current = 1
 
-        self.post_message(MatchSelected(self.matches[match.current - 1], self.pattern))
+        self.post_message(
+            MatchSelected(self.matches[match.current - 1], len(self.pattern))
+        )
 
     def compose(self) -> ComposeResult:
         yield Input(

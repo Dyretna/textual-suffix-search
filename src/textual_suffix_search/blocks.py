@@ -8,6 +8,7 @@ from .utils import to_plain_text
 class TextBlock:
     markdown: str
     start: int
+    plain_len: int
 
 
 # Matches any run of 2 or more newlines: the paragraph separator in these
@@ -52,7 +53,7 @@ def build_blocks(markdown: str) -> list[TextBlock]:
         # characters in plain-text coordinates, so they must not shift the
         # cursor -- but they DO get skipped as indexable blocks.
         if plain:
-            blocks.append(TextBlock(markdown=chunk, start=start))
+            blocks.append(TextBlock(markdown=chunk, start=start, plain_len=len(plain)))
             start += len(plain)
 
         # Charge the separator. We use the ACTUAL separator length, not a
@@ -65,6 +66,14 @@ def build_blocks(markdown: str) -> list[TextBlock]:
     # The text after the final separator is the last block. Note: the tail
     # has no separator after it, so it contributes no separator length.
     if tail := markdown[last:]:
-        blocks.append(TextBlock(markdown=tail, start=start))
+        tail_plain = to_plain_text(tail)
+
+        blocks.append(
+            TextBlock(
+                markdown=tail,
+                start=start,
+                plain_len=len(tail_plain),
+            )
+        )
 
     return blocks

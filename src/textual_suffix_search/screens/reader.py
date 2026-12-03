@@ -1,4 +1,5 @@
 from bisect import bisect_right
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
@@ -15,6 +16,13 @@ from ..utils import load_document, to_plain_text
 from ..widgets import BlockView, MatchSelected, SearchBar
 
 logger = log.get(__name__)
+
+
+@dataclass
+class Highlight:
+    block_idx: int
+    start: int
+    length: int
 
 
 class ReaderScreen(Screen):
@@ -37,8 +45,7 @@ class ReaderScreen(Screen):
 
         self.block_widgets: list[BlockView] = []
 
-        # (block_idx, start, length)
-        self._lit: Optional[tuple[int, int, int]] = None
+        self._lit: Optional[Highlight] = None
 
     def compose(self) -> ComposeResult:
         yield Footer()
@@ -55,10 +62,12 @@ class ReaderScreen(Screen):
 
     def on_match_selected(self, event: MatchSelected) -> None:
         """Scroll to and highlight the selected match."""
+
         idx = bisect_right(self.block_starts, event.position) - 1
+
         block = self.blocks[idx]
         local = event.position - block.start
-        query_len = len(event.pattern)
+        query_len = event.length
 
         logger.debug(
             "match_selected: pos=%d -> block=%d (block_start=%d, local=%d)",
@@ -68,25 +77,31 @@ class ReaderScreen(Screen):
             local,
         )
 
-        # sanity guard: the span must fit inside this block's plain text
-        plain_len = len(to_plain_text(block.markdown))
-        if local < 0 or local + query_len > plain_len:
+        if local < 0 or local + query_len > block.plain_len:
             logger.warning(
                 "span out of bounds: local=%d length=%d plain_len=%d",
                 local,
                 query_len,
-                plain_len,
+                block.plain_len,
             )
             return
 
-        # clear previous highlight (if any)
         if self._lit is not None:
-            prev_idx = self._lit[0]
-            self.block_widgets[prev_idx].clear_highlight()
-            logger.debug("cleared previous highlight in block=%d", prev_idx)
+            self.block_widgets[self._lit.block_idx].clear_highlight()
+
+            logger.debug(
+                "cleared previous highlight in block=%d",
+                self._lit.block_idx,
+            )
 
         self.block_widgets[idx].highlight(local, query_len)
-        self._lit = (idx, local, query_len)
+
+        self._lit = Highlight(
+            block_idx=idx,
+            start=local,
+            length=query_len,
+        )
+
         logger.debug(
             "highlighted block=%d span=[%d:%d]",
             idx,
@@ -95,6 +110,7 @@ class ReaderScreen(Screen):
         )
 
         self.block_widgets[idx].scroll_visible(animate=False)
+
         logger.debug("scrolled to block=%d", idx)
 
     def on_mount(self) -> None:
