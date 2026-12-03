@@ -1,5 +1,3 @@
-from typing import Optional
-
 from textual.app import ComposeResult
 from textual.containers import HorizontalGroup
 from textual.message import Message
@@ -13,12 +11,18 @@ logger = log.get(__name__)
 
 
 class MatchSelected(Message):
-    """Posted when the user navigates to a different match."""
+    """Posted when the user navigates to a different match.
 
-    def __init__(self, position: int, length: int) -> None:
+    Carries the matched text as well as the position so the receiver can
+    anchor on the actual hit string instead of trusting the offset alone
+    (positions drift when the rendered markdown differs from the source).
+    """
+
+    def __init__(self, position: int, length: int, text: str = "") -> None:
         super().__init__()
         self.position = position
         self.length = length
+        self.text = text
 
 
 class MatchDisplay(Static):
@@ -43,28 +47,55 @@ class MatchDisplay(Static):
 class SearchBar(HorizontalGroup):
     """Search bar displayed at bottom of reader."""
 
-    matches: list[Optional[int]] = []
-
     def __init__(self, index: SuffixIndex, **kwargs) -> None:
         super().__init__(**kwargs)
         self.index = index
         self.pattern = ""
+        # Instance attribute, not a class attribute: a class-level mutable
+        # list would be shared between every SearchBar ever created (e.g.
+        # two ReaderScreens), so one screen's stale matches could leak into
+        # the other's navigation.
+        self.matches: list[int] = []
 
     def on_input_changed(self, event: Input.Changed) -> None:
         """New search string typed."""
         self.pattern = event.value
-        self.matches = self.index.search(self.pattern)
         match = self.query_one(MatchDisplay)
+
+        # Empty query: reset state instead of searching for "" (which a
+        # suffix index would happily report as a match at every position).
+        if not self.pattern:
+            self.matches = []
+            match.total = 0
+            match.current = 0
+            logger.debug("query cleared")
+            return
+
+        raw = self.index.search(self.pattern)
+        # Defensive: drop None entries so navigation can never index into
+        # one. If SuffixIndex.search really can return None, fix the type
+        # there too -- but don't let this widget crash because of it.
+        self.matches = [m for m in raw if m is not None]
+
         match.total = len(self.matches)
         match.current = 1 if self.matches else 0
+
         if self.matches:
-            self.post_message(MatchSelected(self.matches[0], len(self.pattern)))
+            self.post_message(self._message_for(0))
+
         logger.debug("query=%r matches=%d", event.value, len(self.matches))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         """Event handler called when a button is pressed."""
         button_id = event.button.id
         match = self.query_one(MatchDisplay)
+
+        # Without matches there is nothing to navigate to; indexing
+        # self.matches[match.current - 1] with an empty list would raise
+        # IndexError (and match.current - 1 could even be -1).
+        if not self.matches:
+            logger.debug("button %s pressed with no matches; ignored", button_id)
+            return
 
         if button_id == "back":
             match.current -= 1
@@ -76,8 +107,17 @@ class SearchBar(HorizontalGroup):
             if match.current > len(self.matches):
                 match.current = 1
 
-        self.post_message(
-            MatchSelected(self.matches[match.current - 1], len(self.pattern))
+        else:
+            return
+
+        self.post_message(self._message_for(match.current - 1))
+
+    def _message_for(self, match_index: int) -> MatchSelected:
+        """Build a MatchSelected for the match at the given index."""
+        return MatchSelected(
+            self.matches[match_index],
+            len(self.pattern),
+            self.pattern,
         )
 
     def compose(self) -> ComposeResult:

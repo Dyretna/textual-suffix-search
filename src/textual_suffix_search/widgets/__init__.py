@@ -1,8 +1,8 @@
-from .block_view import BlockView
+from .block_view import MarkdownBlockView
 from .searchbar import MatchSelected, SearchBar
 
 __all__ = [
-    "BlockView",
+    "MarkdownBlockView",
     "MatchSelected",
     "SearchBar",
 ]

@@ -13,7 +13,7 @@ from .. import log
 from ..blocks import build_blocks
 from ..search import SuffixIndex
 from ..utils import load_document, to_plain_text
-from ..widgets import BlockView, MatchSelected, SearchBar
+from ..widgets import MarkdownBlockView, MatchSelected, SearchBar
 
 logger = log.get(__name__)
 
@@ -43,7 +43,7 @@ class ReaderScreen(Screen):
         self.markdown = markdown
         self.index = SuffixIndex(to_plain_text(markdown))
 
-        self.block_widgets: list[BlockView] = []
+        self.block_widgets: list[MarkdownBlockView] = []
 
         self._lit: Optional[Highlight] = None
 
@@ -53,7 +53,7 @@ class ReaderScreen(Screen):
         with Container(id="reader-container"):
             with VerticalScroll(id="reader-scroll"):
                 for block in self.blocks:
-                    widget = BlockView(block)
+                    widget = MarkdownBlockView(block)
                     self.block_widgets.append(widget)
                     yield widget
 
@@ -94,7 +94,7 @@ class ReaderScreen(Screen):
                 self._lit.block_idx,
             )
 
-        self.block_widgets[idx].highlight(local, query_len)
+        self.block_widgets[idx].highlight(local, query_len, event.text)
 
         self._lit = Highlight(
             block_idx=idx,
