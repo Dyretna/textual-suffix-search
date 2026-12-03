@@ -6,13 +6,13 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Container, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Footer, Markdown
+from textual.widgets import Footer
 
 from .. import log
 from ..blocks import build_blocks
 from ..search import SuffixIndex
 from ..utils import load_document, to_plain_text
-from ..widgets import MatchSelected, SearchBar
+from ..widgets import BlockView, MatchSelected, SearchBar
 
 logger = log.get(__name__)
 
@@ -35,7 +35,10 @@ class ReaderScreen(Screen):
         self.markdown = markdown
         self.index = SuffixIndex(to_plain_text(markdown))
 
-        self.block_widgets: list[Optional[Markdown]] = []
+        self.block_widgets: list[BlockView] = []
+
+        # (block_idx, start, length)
+        self._lit: Optional[tuple[int, int, int]] = None
 
     def compose(self) -> ComposeResult:
         yield Footer()
@@ -43,7 +46,7 @@ class ReaderScreen(Screen):
         with Container(id="reader-container"):
             with VerticalScroll(id="reader-scroll"):
                 for block in self.blocks:
-                    widget = Markdown(block.markdown)
+                    widget = BlockView(block)
                     self.block_widgets.append(widget)
                     yield widget
 
@@ -51,17 +54,48 @@ class ReaderScreen(Screen):
             yield self.search_bar
 
     def on_match_selected(self, event: MatchSelected) -> None:
-        i = bisect_right(self.block_starts, event.position) - 1
+        """Scroll to and highlight the selected match."""
+        idx = bisect_right(self.block_starts, event.position) - 1
+        block = self.blocks[idx]
+        local = event.position - block.start
+        query_len = len(event.pattern)
 
-        block = self.blocks[i]
         logger.debug(
-            "match=%d block_start=%d preview=%r",
+            "match_selected: pos=%d -> block=%d (block_start=%d, local=%d)",
             event.position,
+            idx,
             block.start,
-            block.markdown[:50],
+            local,
         )
 
-        self.block_widgets[i].scroll_visible(animate=False)
+        # sanity guard: the span must fit inside this block's plain text
+        plain_len = len(to_plain_text(block.markdown))
+        if local < 0 or local + query_len > plain_len:
+            logger.warning(
+                "span out of bounds: local=%d length=%d plain_len=%d",
+                local,
+                query_len,
+                plain_len,
+            )
+            return
+
+        # clear previous highlight (if any)
+        if self._lit is not None:
+            prev_idx = self._lit[0]
+            self.block_widgets[prev_idx].clear_highlight()
+            logger.debug("cleared previous highlight in block=%d", prev_idx)
+
+        self.block_widgets[idx].highlight(local, query_len)
+        self._lit = (idx, local, query_len)
+        logger.debug(
+            "highlighted block=%d span=[%d:%d]",
+            idx,
+            local,
+            local + query_len,
+        )
+
+        self.block_widgets[idx].scroll_visible(animate=False)
+        logger.debug("scrolled to block=%d", idx)
 
     def on_mount(self) -> None:
         self.scroll = self.query_one("#reader-scroll", VerticalScroll)

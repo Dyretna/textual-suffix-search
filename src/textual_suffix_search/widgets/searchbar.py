@@ -15,9 +15,10 @@ logger = log.get(__name__)
 class MatchSelected(Message):
     """Posted when the user navigates to a different match."""
 
-    def __init__(self, position: int) -> None:
+    def __init__(self, position: int, pattern: str) -> None:
         super().__init__()
         self.position = position
+        self.pattern = pattern
 
 
 class MatchDisplay(Static):
@@ -47,16 +48,17 @@ class SearchBar(HorizontalGroup):
     def __init__(self, index: SuffixIndex, **kwargs) -> None:
         super().__init__(**kwargs)
         self.index = index
+        self.pattern = ""
 
     def on_input_changed(self, event: Input.Changed) -> None:
         """New search string typed."""
-        query = event.value
-        self.matches = self.index.search(query)
+        self.pattern = event.value
+        self.matches = self.index.search(self.pattern)
         match = self.query_one(MatchDisplay)
         match.total = len(self.matches)
         match.current = 1 if self.matches else 0
         if self.matches:
-            self.post_message(MatchSelected(self.matches[0]))
+            self.post_message(MatchSelected(self.matches[0], self.pattern))
         logger.debug("query=%r matches=%d", event.value, len(self.matches))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -74,7 +76,7 @@ class SearchBar(HorizontalGroup):
             if match.current > len(self.matches):
                 match.current = 1
 
-        self.post_message(MatchSelected(self.matches[match.current - 1]))
+        self.post_message(MatchSelected(self.matches[match.current - 1], self.pattern))
 
     def compose(self) -> ComposeResult:
         yield Input(
