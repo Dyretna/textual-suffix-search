@@ -7,10 +7,10 @@ def to_plain_text(markdown: str) -> str:
     """Strip markdown syntax down to searchable plain text."""
     text = markdown
     text = re.sub(r"!\[.*?\]\(.*?\)", "", text)  # images
-    text = re.sub(r"\[([^\]]*)\]\(.*?\)", r"\1", text)  # links -> label text
-    text = re.sub(r"^#{1,6}\s+", "", text, flags=re.MULTILINE)  # headings
-    text = re.sub(r"[*_`~]+", "", text)  # emphasis markers
-    text = re.sub(r"^\s*[-+>]\s+", "", text, flags=re.MULTILINE)  # lists/quotes
+    text = re.sub(r"\[([^\]]*)\]\(.*?\)", r"\1", text)  # links -> label
+    text = re.sub(r"^#{1,6}[ \t]+", "", text, flags=re.MULTILINE)  # headings
+    text = re.sub(r"[*_`~]+", "", text)  # emphasis
+    text = re.sub(r"^[ \t]*[-+>][ \t]+", "", text, flags=re.MULTILINE)  # lists/quotes
     return text
 
 
