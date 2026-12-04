@@ -1,6 +1,8 @@
+from dataclasses import dataclass
 from typing import Optional
 
 from textual.content import Content
+from textual.widget import Widget
 from textual.widgets import Markdown
 
 from .. import log
@@ -14,6 +16,16 @@ HIGHLIGHT_STYLE = "bold on magenta"
 # on_mount. Retry on a timer until they appear (~2.5 s headroom).
 _CAPTURE_MAX_RETRIES = 50
 _CAPTURE_RETRY_DELAY = 0.05
+
+
+@dataclass
+class Segment:
+    """One rendered text segment owned by a Markdown child widget."""
+
+    widget: Widget
+    pristine: Content
+    start: int
+    end: int
 
 
 class MarkdownBlockView(Markdown):
@@ -31,10 +43,8 @@ class MarkdownBlockView(Markdown):
         self.block = block
 
         # Collected once Markdown has finished parsing (see _capture):
-        self._owners: list = []  # children holding text, document order
-        self._bounds: list[tuple[int, int]] = []  # plain [start, end) per child
-        self._plain: str = ""  # concatenated rendered plain text
-        self._pristine: list[Content] = []  # unstyled copies, for restore
+        self._segments: list[Segment] = []
+        self._plain: str = ""
 
         self._ready = False  # _capture has succeeded
         self._lit = False  # a highlight is currently active
@@ -54,35 +64,42 @@ class MarkdownBlockView(Markdown):
 
     def _capture(self) -> None:
         """Collect children's Content once Markdown's parsing is done."""
+
         if self._ready:
             return
 
-        owners, bounds, parts, offset = [], [], [], 0
-        for child, content in self._iter_child_contents():
-            owners.append(child)
-            bounds.append((offset, offset + len(content.plain)))
-            parts.append(content.plain)
-            offset += len(content.plain)
+        segments: list[Segment] = []
+        parts: list[str] = []
+        offset = 0
 
-        if not owners:
-            # Parsing not finished yet: try again shortly.
+        for child, content in self._iter_child_contents():
+            start = offset
+            end = start + len(content.plain)
+
+            segments.append(Segment(child, content, start, end))
+            parts.append(content.plain)
+            offset = end
+
+        if not segments:
             if self._retries < _CAPTURE_MAX_RETRIES:
                 self._retries += 1
                 self.set_timer(_CAPTURE_RETRY_DELAY, self._capture)
             else:
-                logger.warning("capture gave up on block at %d", self.block.start)
+                logger.warning(
+                    "capture gave up on block at %d",
+                    self.block.start,
+                )
             return
 
-        self._owners = owners
-        self._bounds = bounds
+        self._segments = segments
         self._plain = "".join(parts)
-        self._pristine = [content for _, content in self._iter_child_contents()]
+
         self._ready = True
 
         logger.debug(
             "captured block@%d: %d children, %d chars",
             self.block.start,
-            len(owners),
+            len(segments),
             len(self._plain),
         )
 
@@ -138,23 +155,24 @@ class MarkdownBlockView(Markdown):
         end = pos + len(text)
 
         # Style every child that owns part of [pos, end).
-        for index, (child_start, child_end) in enumerate(self._bounds):
-            local_start = max(pos, child_start)
-            local_end = min(end, child_end)
+        for segment in self._segments:
+            local_start = max(pos, segment.start)
+            local_end = min(end, segment.end)
+
             if local_start >= local_end:
                 continue
-            child, pristine = self._owners[index], self._pristine[index]
-            styled = self._stylize(
-                pristine, local_start - child_start, local_end - child_start
+
+            styled = segment.pristine.stylize(
+                HIGHLIGHT_STYLE,
+                local_start - segment.start,
+                local_end - segment.start,
             )
+
             if styled is not None:
-                # PUBLIC repaint channel: Static.update() runs the full
-                # content->visual pipeline; writing _content directly
-                # leaves the cached visual layer untouched.
-                child.update(styled)
+                segment.widget.update(styled)
 
         self._lit = True
-        self._owners[self._owner_at(pos)].scroll_visible(animate=False)
+        self._segments[self._owner_at(pos)].widget.scroll_visible(animate=False)
 
     def clear_highlight(self) -> None:
         """Restore every child's unstyled content via the same channel.
@@ -165,8 +183,8 @@ class MarkdownBlockView(Markdown):
         """
         if not self._lit or not self._ready:
             return
-        for child, pristine in zip(self._owners, self._pristine):
-            child.update(pristine)
+        for segment in self._segments:
+            segment.widget.update(segment.pristine)
         self._lit = False
 
     # ---------------------------------------------------------------
@@ -175,14 +193,10 @@ class MarkdownBlockView(Markdown):
 
     def _owner_at(self, offset: int) -> int:
         """Index of the child owning the given offset in _plain."""
-        for index, (_, child_end) in enumerate(self._bounds):
-            if offset < child_end:
+        for index, segment in enumerate(self._segments):
+            if offset < segment.end:
                 return index
         return len(self._bounds) - 1
-
-    @staticmethod
-    def _stylize(content: Content, start: int, end: int) -> Content:
-        return content.stylize(HIGHLIGHT_STYLE, start, end)
 
     @staticmethod
     def _find_near(haystack: str, needle: str, approx: int) -> Optional[int]:
