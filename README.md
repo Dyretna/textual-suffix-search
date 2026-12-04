@@ -2,7 +2,9 @@
 
 A terminal-based book reader built with Textual, featuring interactive substring search powered by a skiplist-backed suffix index.
 
-The project explores how a theoretically efficient data structure can be integrated into a practical user interface, with particular focus on text indexing, rendering, and offset management.
+The project was initiated as part of a study in Pat Morins *Open Datastructures* (exercise 4.14), and explores how a theoretically efficient data structure can be integrated into a practical user interface, with particular focus on text indexing, rendering, and offset management.
+
+![example](example.png)
 
 ## Exercise Description (4.14)
 
@@ -22,7 +24,47 @@ walk forward while suffixes still match
 
 This gives responsive incremental search even for large books.
 
+## Installation
+Requires Python 3.14 or later.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Dyretna/textual-suffix-search.git
+cd textual-suffix-search
+```
+
+Create and activate a virtual environment:
+```bash
+python -m venv .venv
+```
+
+Linux/macOS:
+```bash
+source .venv/bin/activate
+```
+
+Windows:
+```bash
+.venv\Scripts\activate
+```
+
+Install the application:
+```bash
+pip install .
+```
+
+For development and testing:
+```bash
+pip install -e ".[dev]"
+```
+
+
 ## Running
+
+```bash
+suffix-search
+```
 
 ```bash
 python -m textual_suffix_search

@@ -22,12 +22,13 @@ classifiers = [
     "Topic :: Text Processing :: Indexing",
 ]
 dependencies = [
-    "textual>=8.2.8",
+    "textual==8.2.8",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "pytest-asyncio",
     "textual-dev",
     "pre-commit",
 ]
