@@ -10,6 +10,7 @@ filelock==4.3.1
 frozenlist==1.8.0
 identify==2.6.20
 idna==3.20
+iniconfig==2.3.1
 Jinja2==3.1.6
 linkify-it-py==2.2.0
 markdown-it-py==4.3.0
@@ -21,15 +22,19 @@ multidict==7.2.1
 nodeenv==1.12.0
 packaging==26.4
 platformdirs==4.14.8
+pluggy==1.7.0
 pre_commit==4.7.0
 propcache==0.5.4
 Pygments==2.21.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
 python-discovery==1.9.7
 PyYAML==6.0.4
 rich==15.0.0
 textual==8.2.8
 textual-dev==1.8.0
 textual-serve==1.1.3
+-e git+ssh://git@github.com/Dyretna/suffix-search-python.git@e685cfb749442151d0093482609f52897d930ad5#egg=textual_suffix_search
 typing_extensions==4.16.0
 virtualenv==21.15.13
 yarl==1.25.1
